@@ -5,9 +5,30 @@
 
 #define SAMPLERATE 44100
 
+typedef struct s_wave_data {
+		float freq;
+		float (*wave_func)(float);
+} t_wave_data;
+
+static float sine_wave(float phase) {
+	return (SDL_sinf(phase));
+}
+
+static float square_wave(float phase) {
+	return (phase < SDL_PI_F ? 1 : -1);
+}
+
+static float sawtooth_wave(float phase) {
+	return (phase / SDL_PI_F - 1);
+}
+
+static float triangle_wave(float phase) {
+	return (phase < SDL_PI_F ? phase / SDL_PI_F - 1 : 1 - phase / SDL_PI_F);
+}
+
 void audio_callback(void* userdata, SDL_AudioStream* stream,
 					int additional_amount, int total_amount) {
-	float*		 freq = (float*)userdata;
+	t_wave_data* wave_data = (t_wave_data*)userdata;
 	static float phase = 0.0f;
 	static float samples[128];
 	const float	 samplerate = (float)SAMPLERATE;
@@ -17,8 +38,8 @@ void audio_callback(void* userdata, SDL_AudioStream* stream,
 		int count = samples_to_write / sizeof(float);
 
 		for (int i = 0; i < count; i++) {
-			samples[i] = SDL_sinf(phase);
-			phase += 2.0f * SDL_PI_F * (*freq) / samplerate;
+			samples[i] = wave_data->wave_func(phase);
+			phase += 2.0f * SDL_PI_F * (wave_data->freq) / samplerate;
 			if (phase >= 2.0f * SDL_PI_F)
 				phase -= 2.0f * SDL_PI_F;
 		}
@@ -34,7 +55,7 @@ int main(int argc, char** argv) {
 		return (1);
 	}
 
-	SDL_Window* win = SDL_CreateWindow("SDL3 Project", 640, 480, 0);
+	SDL_Window* win = SDL_CreateWindow("SDLSynth", 640, 480, 0);
 	if (!win) {
 		fprintf(stderr, "SDL_CreateWindow Error: %s\n", SDL_GetError());
 		SDL_Quit();
@@ -56,13 +77,13 @@ int main(int argc, char** argv) {
 	SDL_AudioSpec	 spec;
 	SDL_AudioStream* stream = NULL;
 
-	float freq = 0;
+	t_wave_data wave_data = {.freq = 0, .wave_func = sine_wave};
 
 	spec.channels = 1;
 	spec.format = SDL_AUDIO_F32;
 	spec.freq = SAMPLERATE;
 	stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec,
-									   audio_callback, &freq);
+									   audio_callback, &wave_data);
 
 	if (!stream) {
 		SDL_Log("Couldn't create audio stream: %s", SDL_GetError());
@@ -88,13 +109,25 @@ int main(int argc, char** argv) {
 				switch (e.key.key) {
 					case SDLK_V:
 						octave /= 2;
-						if (octave < 0.25)
-							octave = 0.25;
+						if (octave < 0.125)
+							octave = 0.125;
 						break;
 					case SDLK_B:
 						octave *= 2;
-						if (octave > 4)
-							octave = 4;
+						if (octave > 8)
+							octave = 8;
+						break;
+					case SDLK_1:
+						wave_data.wave_func = sine_wave;
+						break;
+					case SDLK_2:
+						wave_data.wave_func = square_wave;
+						break;
+					case SDLK_3:
+						wave_data.wave_func = sawtooth_wave;
+						break;
+					case SDLK_4:
+						wave_data.wave_func = triangle_wave;
 						break;
 					case SDLK_ESCAPE:
 						quit = true;
@@ -109,7 +142,7 @@ int main(int argc, char** argv) {
 
 				if (e.key.scancode == active_key) {
 					active_key = SDL_SCANCODE_UNKNOWN;
-					freq = 0;
+					wave_data.freq = 0;
 					strcpy(note, "");
 				}
 			}
@@ -120,55 +153,55 @@ int main(int argc, char** argv) {
 				break;
 			case SDL_SCANCODE_A:
 				strcpy(note, "C");
-				freq = 261.63 * octave;
+				wave_data.freq = 261.63 * octave;
 				break;
 			case SDL_SCANCODE_W:
 				strcpy(note, "C#/Db");
-				freq = 277.18 * octave;
+				wave_data.freq = 277.18 * octave;
 				break;
 			case SDL_SCANCODE_S:
 				strcpy(note, "D");
-				freq = 293.66 * octave;
+				wave_data.freq = 293.66 * octave;
 				break;
 			case SDL_SCANCODE_E:
 				strcpy(note, "D#/Eb");
-				freq = 311.13 * octave;
+				wave_data.freq = 311.13 * octave;
 				break;
 			case SDL_SCANCODE_D:
 				strcpy(note, "E");
-				freq = 329.63 * octave;
+				wave_data.freq = 329.63 * octave;
 				break;
 			case SDL_SCANCODE_F:
 				strcpy(note, "F");
-				freq = 349.23 * octave;
+				wave_data.freq = 349.23 * octave;
 				break;
 			case SDL_SCANCODE_T:
 				strcpy(note, "F#/Gb");
-				freq = 369.99 * octave;
+				wave_data.freq = 369.99 * octave;
 				break;
 			case SDL_SCANCODE_G:
 				strcpy(note, "G");
-				freq = 392 * octave;
+				wave_data.freq = 392 * octave;
 				break;
 			case SDL_SCANCODE_Y:
 				strcpy(note, "G#/Ab");
-				freq = 415.30 * octave;
+				wave_data.freq = 415.30 * octave;
 				break;
 			case SDL_SCANCODE_H:
 				strcpy(note, "A");
-				freq = 440 * octave;
+				wave_data.freq = 440 * octave;
 				break;
 			case SDL_SCANCODE_U:
 				strcpy(note, "A#/Bb");
-				freq = 466.16 * octave;
+				wave_data.freq = 466.16 * octave;
 				break;
 			case SDL_SCANCODE_J:
 				strcpy(note, "B");
-				freq = 493.88 * octave;
+				wave_data.freq = 493.88 * octave;
 				break;
 			case SDL_SCANCODE_K:
 				strcpy(note, "c");
-				freq = 523.25 * octave;
+				wave_data.freq = 523.25 * octave;
 				break;
 			default:
 				break;

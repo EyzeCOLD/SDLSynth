@@ -68,3 +68,7 @@ Keys follow a piano layout across two rows:
 You can use V and B to go up and down an octave.
 
 Press **Escape** to quit.
+
+### New Waveforms! 🔥🔥
+
+Press 1 for sine, 2 for square, 3 for sawtooth and 4 for triangle!
