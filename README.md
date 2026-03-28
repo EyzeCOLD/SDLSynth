@@ -1,8 +1,8 @@
 # SDL Synth
 
-_As introduced by Claude, conqueror of Iran and our junior jobs._
+_This README is in large part AI-slop, but I have denoted things I haven't been able to verify myself._
 
-A simple monophonic synthesizer built with SDL3. Play notes using your keyboard.
+A simple polyphonic synthesizer built with SDL3. Play notes using your keyboard.
 
 ## Requirements
 
@@ -19,17 +19,19 @@ Clone the repository and build:
 ```sh
 git clone https://github.com/yourname/sdl-synth.git
 cd sdl-synth
-cmake -B build
-cmake --build build
+cmake --preset release
+cmake --build build/release
 ```
 
-The compiled binary will be in the `build/` directory.
+The compiled binary will be in the `build/release/` directory.
 
 ### Windows
 
-Run the commands above in a Developer Command Prompt (for MSVC) or any terminal with MinGW/Clang on your PATH. No additional dependencies needed.
+Run the commands above in a Developer Command Prompt (for MSVC) or any terminal with MinGW/Clang on your PATH. No additional dependencies needed, "just" a C compiler (that CMake understands).
 
 ### macOS
+
+*⚠️ I haven't had a chance to test this*
 
 Xcode Command Line Tools are required for the compiler and Git. Install them with:
 
@@ -71,4 +73,10 @@ Press **Escape** to quit.
 
 ### New Waveforms! 🔥🔥
 
-Press 1 for sine, 2 for square, 3 for sawtooth and 4 for triangle!
+|Key | Wave     |
+|----|----------|
+| 1  | Sine     |
+| 2  | Square   |
+| 3  | Sawtooth |
+| 4  | Triangle |
+

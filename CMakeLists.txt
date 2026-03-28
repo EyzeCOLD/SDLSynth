@@ -13,7 +13,12 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-add_executable(${PROJECT_NAME} main.c)
+add_executable(
+	${PROJECT_NAME}
+	src/main.c 
+	src/voice.c 
+	src/waves.c
+)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE SDL3::SDL3)
 
