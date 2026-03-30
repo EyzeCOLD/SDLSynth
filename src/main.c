@@ -3,13 +3,14 @@
 #include <stdbool.h>
 #include <stdio.h>
 
+#include "keys.h"
 #include "sdlsynth.h"
 #include "voice.h"
 #include "waves.h"
 
-void audio_callback(void* userdata, SDL_AudioStream* stream,
+void audio_callback(void *userdata, SDL_AudioStream *stream,
 					int additional_amount, int total_amount) {
-	t_voice*	 voices = (t_voice*)userdata;
+	t_voice		*voices = (t_voice *)userdata;
 	static float phases[MAX_VOICES];
 	static float samples[128];
 	const float	 samplerate = (float)SAMPLERATE;
@@ -23,7 +24,16 @@ void audio_callback(void* userdata, SDL_AudioStream* stream,
 			for (int v = 0; v < MAX_VOICES; v++) {
 				if (!voices[v].freq)
 					continue;
-				samples[i] += voices[v].wave_func(phases[v]);
+				samples[i] += voices[v].wave_func(phases[v]) / MAX_VOICES *
+							  voices[v].level;
+				if (voices[v].active)
+					voices[v].level = SDL_min(voices[v].level + 0.0001f, 1);
+				if (!voices[v].active) {
+					if (voices[v].level == 0)
+						remove_voice(voices, voices[v].triggering_key);
+					else
+						voices[v].level = SDL_max(voices[v].level - 0.0001f, 0);
+				}
 				phases[v] += PI2_F * voices[v].freq / samplerate;
 				if (phases[v] >= PI2_F)
 					phases[v] -= PI2_F;
@@ -35,20 +45,20 @@ void audio_callback(void* userdata, SDL_AudioStream* stream,
 	}
 }
 
-int main(int argc, char** argv) {
+int main(int argc, char **argv) {
 	if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
 		fprintf(stderr, "SDL_Init Error: %s\n", SDL_GetError());
 		return (1);
 	}
 
-	SDL_Window* win = SDL_CreateWindow("SDLSynth", 640, 480, 0);
+	SDL_Window *win = SDL_CreateWindow("SDLSynth", 640, 480, 0);
 	if (!win) {
 		fprintf(stderr, "SDL_CreateWindow Error: %s\n", SDL_GetError());
 		SDL_Quit();
 		return (1);
 	}
 
-	SDL_Renderer* ren = SDL_CreateRenderer(win, NULL);
+	SDL_Renderer *ren = SDL_CreateRenderer(win, NULL);
 	if (!ren) {
 		fprintf(stderr, "SDL_CreateRenderer Error: %s\n", SDL_GetError());
 		SDL_DestroyWindow(win);
@@ -56,10 +66,11 @@ int main(int argc, char** argv) {
 		return (1);
 	}
 
-	SDL_SetRenderScale(ren, 4, 4);
+	t_key keys[KEYS_AMOUNT];
+	init_keys(keys);
 
 	SDL_AudioSpec	 spec;
-	SDL_AudioStream* stream = NULL;
+	SDL_AudioStream *stream = NULL;
 
 	static t_voice voices[MAX_VOICES];
 
@@ -189,7 +200,7 @@ int main(int argc, char** argv) {
 				if (e.type == SDL_EVENT_KEY_DOWN && freq) {
 					add_voice(voices, e.key.key, freq * oct, current_wave);
 				} else if (freq) {
-					remove_voice_trig(voices, e.key.key);
+					deactivate_voice(voices, e.key.key);
 				}
 			}
 		}
@@ -197,8 +208,29 @@ int main(int argc, char** argv) {
 		SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
 		SDL_RenderClear(ren);
 
-		SDL_SetRenderDrawColor(ren, 0, 255, 0, 255);
-		SDL_RenderDebugText(ren, 260 / 4.0, 240 / 4.0, note);
+		// white keys
+		for (int k = 0; k < KEYS_AMOUNT; ++k) {
+			bool pressed = SDL_GetKeyboardState(NULL)[keys[k].scancode];
+			if (strlen(keys[k].label) > 1)
+				continue;
+			if (pressed)
+				SDL_SetRenderDrawColor(ren, 191, 239, 191, 255);
+			else
+				SDL_SetRenderDrawColor(ren, 239, 255, 239, 255);
+			SDL_RenderFillRect(ren, &(keys[k].rect));
+		}
+
+		// black keys
+		for (int k = 1; k < KEYS_AMOUNT - 1; ++k) {
+			bool pressed = SDL_GetKeyboardState(NULL)[keys[k].scancode];
+			if (strlen(keys[k].label) == 1)
+				continue;
+			if (pressed)
+				SDL_SetRenderDrawColor(ren, 127, 0, 127, 255);
+			else
+				SDL_SetRenderDrawColor(ren, 63, 0, 63, 255);
+			SDL_RenderFillRect(ren, &(keys[k].rect));
+		}
 
 		SDL_RenderPresent(ren);
 	}

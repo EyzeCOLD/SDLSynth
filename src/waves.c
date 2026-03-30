@@ -11,7 +11,7 @@ float square_wave(float phase) {
 }
 
 float sawtooth_wave(float phase) {
-	return (phase / SDL_PI_F - 1);
+	return (phase / HALFPI_F - 1);
 }
 
 float triangle_wave(float phase) {

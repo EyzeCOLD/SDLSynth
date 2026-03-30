@@ -18,6 +18,7 @@ add_executable(
 	src/main.c 
 	src/voice.c 
 	src/waves.c
+	src/keys.c
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE SDL3::SDL3)
